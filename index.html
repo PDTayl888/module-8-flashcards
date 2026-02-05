@@ -14,17 +14,17 @@
     <div class="container">
         <nav>
             <h2>Decks</h2>
-            <ul>
-                <li><button>Spanish Vocab</button></li>
-                <li><button>Biology Terms</button></li>
-                <li><button>Math Formulas</button></li>
+            <ul id="decks-list">
+                <li><button class="deck-btn" data-id="0">Spanish Vocab</button></li>
+                <li><button class="deck-btn" data-id="1">Biology Terms</button></li>
+                <li><button class="deck-btn" data-id="2">Math Formulas</button></li>
             </ul>
-            <button class="new-deck-btn">+ New Deck</button>
+            <button class="new-deck-btn" id="new-deck-btn">+ New Deck</button>
         </nav>
 
         <main>
-            <h2>Spanish Vocab</h2>
-            <section class="cards-grid">
+            <h2 id="current-deck-title">Spanish Vocab</h2>
+            <section class="cards-grid" id="cards-grid">
                 <div class="card">Front: Hola</div>
                 <div class="card">Front: Gracias</div>
                 <div class="card">Front: Adiós</div>
@@ -32,8 +32,35 @@
         </main>
     </div>
 
+    <!-- Modal -->
+    <div id="modal-overlay" class="modal-overlay" hidden>
+        <dialog id="modal" class="modal" role="dialog" aria-labelledby="modal-title">
+            <div class="modal-header">
+                <h2 id="modal-title">Create New Deck</h2>
+                <button id="modal-close" class="modal-close" aria-label="Close dialog">&times;</button>
+            </div>
+            <form id="deck-form" class="modal-body">
+                <label for="deck-name">Deck Name</label>
+                <input 
+                    type="text" 
+                    id="deck-name" 
+                    name="deckName" 
+                    placeholder="e.g., Spanish Vocab" 
+                    required
+                    autocomplete="off"
+                >
+                <div class="modal-actions">
+                    <button type="submit" class="btn-primary">Create Deck</button>
+                    <button type="button" id="modal-cancel" class="btn-secondary">Cancel</button>
+                </div>
+            </form>
+        </dialog>
+    </div>
+
     <footer>
         <p>&copy; 2025 PerFlash</p>
     </footer>
+
+    <script src="app.js"></script>
 </body>
 </html>

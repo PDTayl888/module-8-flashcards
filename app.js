@@ -1,0 +1,294 @@
+/**
+ * Deck Management - In-memory CRUD operations
+ */
+class DeckManager {
+    constructor() {
+        this.decks = [
+            { id: 0, name: 'Spanish Vocab', cards: [] },
+            { id: 1, name: 'Biology Terms', cards: [] },
+            { id: 2, name: 'Math Formulas', cards: [] }
+        ];
+        this.nextId = 3;
+        this.currentDeckId = 0;
+    }
+
+    // Create
+    addDeck(name) {
+        const deck = {
+            id: this.nextId++,
+            name: name,
+            cards: []
+        };
+        this.decks.push(deck);
+        return deck;
+    }
+
+    // Read
+    getDeck(id) {
+        return this.decks.find(deck => deck.id === id);
+    }
+
+    getAllDecks() {
+        return this.decks;
+    }
+
+    // Update
+    updateDeck(id, updates) {
+        const deck = this.getDeck(id);
+        if (deck) {
+            Object.assign(deck, updates);
+            return deck;
+        }
+        return null;
+    }
+
+    // Delete
+    deleteDeck(id) {
+        const index = this.decks.findIndex(deck => deck.id === id);
+        if (index !== -1) {
+            const deleted = this.decks.splice(index, 1);
+            return deleted[0];
+        }
+        return null;
+    }
+
+    setCurrentDeck(id) {
+        if (this.getDeck(id)) {
+            this.currentDeckId = id;
+            return true;
+        }
+        return false;
+    }
+
+    getCurrentDeck() {
+        return this.getDeck(this.currentDeckId);
+    }
+}
+
+/**
+ * Accessible Modal Component
+ * Features:
+ * - Focus trap (focus stays within modal)
+ * - ESC to close
+ * - Return focus to opener
+ * - ARIA attributes for screen readers
+ */
+class AccessibleModal {
+    constructor(modalSelector, overlaySelector) {
+        this.modal = document.querySelector(modalSelector);
+        this.overlay = document.querySelector(overlaySelector);
+        this.focusTrapElements = null;
+        this.previousActiveElement = null;
+        this.closeBtn = this.modal.querySelector('[id*="close"]');
+        this.cancelBtn = this.modal.querySelector('[id*="cancel"]');
+        
+        // Store bound method for proper event listener removal
+        this.boundKeyDown = this.handleKeyDown.bind(this);
+
+        this.setupEventListeners();
+    }
+
+    setupEventListeners() {
+        // Close button
+        this.closeBtn?.addEventListener('click', () => this.close());
+
+        // Cancel button
+        this.cancelBtn?.addEventListener('click', () => this.close());
+
+        // Overlay click to close
+        this.overlay?.addEventListener('click', (e) => {
+            if (e.target === this.overlay) {
+                this.close();
+            }
+        });
+
+        // ESC key to close
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !this.overlay.hidden) {
+                this.close();
+            }
+        });
+    }
+
+    /**
+     * Get all focusable elements within the modal
+     */
+    getFocusableElements() {
+        const focusableSelectors = [
+            'button',
+            '[href]',
+            'input',
+            'select',
+            'textarea',
+            '[tabindex]:not([tabindex="-1"])'
+        ];
+        return Array.from(
+            this.modal.querySelectorAll(focusableSelectors.join(','))
+        ).filter(el => !el.disabled && el.offsetParent !== null);
+    }
+
+    /**
+     * Focus trap - keeps focus within modal
+     */
+    handleKeyDown(e) {
+        if (e.key !== 'Tab') return;
+
+        const focusableElements = this.getFocusableElements();
+        if (focusableElements.length === 0) return;
+
+        const firstElement = focusableElements[0];
+        const lastElement = focusableElements[focusableElements.length - 1];
+
+        if (e.shiftKey) {
+            // Shift + Tab
+            if (document.activeElement === firstElement) {
+                e.preventDefault();
+                lastElement.focus();
+            }
+        } else {
+            // Tab
+            if (document.activeElement === lastElement) {
+                e.preventDefault();
+                firstElement.focus();
+            }
+        }
+    }
+
+    /**
+     * Open the modal
+     */
+    open(triggerElement) {
+        this.previousActiveElement = triggerElement || document.activeElement;
+        this.overlay.hidden = false;
+        this.modal.showModal();
+
+        // Set focus to first focusable element
+        const focusableElements = this.getFocusableElements();
+        if (focusableElements.length > 0) {
+            focusableElements[0].focus();
+        }
+
+        // Add keyboard trap listener with stored bound method
+        this.modal.addEventListener('keydown', this.boundKeyDown);
+    }
+
+    /**
+     * Close the modal and return focus to opener
+     */
+    close() {
+        this.overlay.hidden = true;
+        this.modal.close();
+
+        // Remove keyboard trap listener with stored bound method
+        this.modal.removeEventListener('keydown', this.boundKeyDown);
+
+        // Return focus to the element that opened the modal
+        if (this.previousActiveElement && this.previousActiveElement.focus) {
+            this.previousActiveElement.focus();
+        }
+    }
+
+    /**
+     * Reset form inside modal
+     */
+    resetForm() {
+        const form = this.modal.querySelector('form');
+        if (form) form.reset();
+    }
+}
+
+/**
+ * UI Manager - Handles display updates
+ */
+class UIManager {
+    constructor(deckManager) {
+        this.deckManager = deckManager;
+    }
+
+    updateDecksList() {
+        const decksList = document.getElementById('decks-list');
+        const decks = this.deckManager.getAllDecks();
+
+        // Clear existing deck buttons
+        decksList.innerHTML = '';
+
+        // Add deck buttons
+        decks.forEach(deck => {
+            const li = document.createElement('li');
+            const button = document.createElement('button');
+            button.className = 'deck-btn';
+            button.dataset.id = deck.id;
+            button.textContent = deck.name;
+
+            button.addEventListener('click', () => {
+                this.selectDeck(deck.id);
+            });
+
+            li.appendChild(button);
+            decksList.appendChild(li);
+        });
+    }
+
+    selectDeck(deckId) {
+        this.deckManager.setCurrentDeck(deckId);
+        const deck = this.deckManager.getCurrentDeck();
+
+        // Update title
+        document.getElementById('current-deck-title').textContent = deck.name;
+
+        // Update cards display
+        const cardsGrid = document.getElementById('cards-grid');
+        if (deck.cards.length === 0) {
+            cardsGrid.innerHTML = '<p style="grid-column: 1/-1; color: #9ca3af;">No cards in this deck yet</p>';
+        } else {
+            cardsGrid.innerHTML = deck.cards
+                .map(card => `<div class="card">${card.front}</div>`)
+                .join('');
+        }
+
+        // Update button states
+        document.querySelectorAll('.deck-btn').forEach(btn => {
+            btn.style.background = btn.dataset.id === String(deckId) ? 'var(--primary)' : 'var(--bg-light)';
+            btn.style.color = btn.dataset.id === String(deckId) ? 'white' : 'var(--text-dark)';
+        });
+    }
+}
+
+/**
+ * Initialize app
+ */
+function initApp() {
+    const deckManager = new DeckManager();
+    const uiManager = new UIManager(deckManager);
+    const modal = new AccessibleModal('#modal', '#modal-overlay');
+
+    // Update UI on load
+    uiManager.updateDecksList();
+    uiManager.selectDeck(0);
+
+    // New deck button
+    document.getElementById('new-deck-btn').addEventListener('click', function() {
+        modal.open(this);
+        modal.resetForm();
+    });
+
+    // Deck form submission
+    document.getElementById('deck-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const deckName = document.getElementById('deck-name').value.trim();
+
+        if (deckName) {
+            const newDeck = deckManager.addDeck(deckName);
+            uiManager.updateDecksList();
+            uiManager.selectDeck(newDeck.id);
+            modal.close();
+        }
+    });
+}
+
+// Start app when DOM is ready
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initApp);
+} else {
+    initApp();
+}
