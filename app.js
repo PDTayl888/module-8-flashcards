@@ -322,6 +322,109 @@ function initApp() {
     const modal = new AccessibleModal('#modal', '#modal-overlay');
     const cardModal = new AccessibleModal('#card-modal', '#card-modal-overlay');
     window.cardModal = cardModal;
+    // Study state (in-place view)
+    let studyOrder = [];
+    let studyPos = 0;
+    let studyDeckId = null;
+    let _prevCardsHTML = null;
+
+    function enterStudyMode() {
+        const cardsGrid = document.getElementById('cards-grid');
+        _prevCardsHTML = cardsGrid.innerHTML;
+        cardsGrid.innerHTML = `
+            <div class="study-container" style="grid-column:1/-1; display:flex; flex-direction:column; align-items:center; gap:1rem;">
+                <div id="study-card" class="card" tabindex="0" role="button" aria-label="Study card">
+                    <div class="card-front" id="study-front"></div>
+                    <div class="card-back" id="study-back"></div>
+                </div>
+                <div style="display:flex; gap:0.5rem; align-items:center;">
+                    <button id="in-study-flip" class="btn-secondary">Flip</button>
+                    <button id="in-study-next" class="btn-primary">Next</button>
+                    <button id="in-study-end" class="btn-secondary">End Study</button>
+                    <span id="study-progress" style="margin-left:1rem; color:var(--text-light)"></span>
+                </div>
+            </div>`;
+
+        // attach listeners
+        document.getElementById('in-study-flip').addEventListener('click', () => {
+            document.getElementById('study-card').classList.toggle('flipped');
+        });
+        document.getElementById('in-study-next').addEventListener('click', nextStudyCard);
+        document.getElementById('in-study-end').addEventListener('click', exitStudyMode);
+
+        const sc = document.getElementById('study-card');
+        sc.addEventListener('click', () => {
+            sc.classList.toggle('flipped');
+        });
+
+        sc.addEventListener('keydown', (e) => {
+            if (e.key === ' ' || e.key === 'Enter') {
+                e.preventDefault();
+                sc.classList.toggle('flipped');
+            } else if (e.key === 'ArrowRight') {
+                nextStudyCard();
+            } else if (e.key === 'Escape') {
+                exitStudyMode();
+            }
+        });
+    }
+
+    function exitStudyMode() {
+        const cardsGrid = document.getElementById('cards-grid');
+        studyOrder = [];
+        studyPos = 0;
+        studyDeckId = null;
+        if (_prevCardsHTML !== null) {
+            cardsGrid.innerHTML = _prevCardsHTML;
+            _prevCardsHTML = null;
+            uiManager.selectDeck(deckManager.currentDeckId);
+        } else {
+            uiManager.selectDeck(deckManager.currentDeckId);
+        }
+    }
+
+    function startStudy(deckId) {
+        const deck = deckManager.getDeck(deckId);
+        if (!deck || deck.cards.length === 0) {
+            alert('No cards to study in this deck.');
+            return;
+        }
+        // shuffle indices
+        studyOrder = deck.cards.map((_, i) => i).sort(() => Math.random() - 0.5);
+        studyPos = 0;
+        studyDeckId = deckId;
+        enterStudyMode();
+        showStudyCard(studyPos);
+    }
+
+    function showStudyCard(position) {
+        const deck = deckManager.getDeck(studyDeckId);
+        if (!deck) return;
+        const cardIndex = studyOrder[position];
+        const card = deck.cards[cardIndex];
+        const frontEl = document.getElementById('study-front');
+        const backEl = document.getElementById('study-back');
+        const studyCardEl = document.getElementById('study-card');
+        frontEl.textContent = card.front;
+        backEl.textContent = card.back;
+        studyCardEl.classList.remove('flipped');
+        // focus for keyboard users
+        studyCardEl.focus();
+        // store current index on element for potential edit/delete
+        studyCardEl.dataset.cardIndex = cardIndex;
+        const progress = document.getElementById('study-progress');
+        progress.textContent = `${position + 1} / ${studyOrder.length}`;
+    }
+
+    function nextStudyCard() {
+        studyPos += 1;
+        if (studyPos >= studyOrder.length) {
+            alert('Study session complete.');
+            exitStudyMode();
+            return;
+        }
+        showStudyCard(studyPos);
+    }
 
     // Update UI on load
     uiManager.updateDecksList();
@@ -355,6 +458,12 @@ function initApp() {
         cardModal.resetForm();
     });
 
+    // Study button
+    document.getElementById('study-btn').addEventListener('click', function() {
+        const currentDeck = deckManager.getCurrentDeck();
+        startStudy(currentDeck.id);
+    });
+
     // Card form submission (handles both add and edit)
     document.getElementById('card-form').addEventListener('submit', (e) => {
         e.preventDefault();
@@ -377,6 +486,8 @@ function initApp() {
         uiManager.selectDeck(currentDeck.id);
         cardModal.close();
     });
+
+    
 }
 
 // Start app when DOM is ready

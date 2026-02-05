@@ -25,7 +25,10 @@
         <main>
             <div style="display:flex; justify-content:space-between; align-items:center; gap:1rem;">
                 <h2 id="current-deck-title">Spanish Vocab</h2>
-                <button id="add-card-btn" class="btn-primary">Add Card</button>
+                <div style="display:flex; gap:0.5rem; align-items:center;">
+                    <button id="add-card-btn" class="btn-primary">Add Card</button>
+                    <button id="study-btn" class="btn-secondary">Study</button>
+                </div>
             </div>
             <section class="cards-grid" id="cards-grid">
                 <div class="card">Front: Hola</div>
@@ -79,6 +82,28 @@
                     <button type="button" id="card-modal-cancel" class="btn-secondary">Cancel</button>
                 </div>
             </form>
+        </dialog>
+    </div>
+
+    <!-- Study Modal -->
+    <div id="study-modal-overlay" class="modal-overlay" hidden>
+        <dialog id="study-modal" class="modal" role="dialog" aria-labelledby="study-modal-title">
+            <div class="modal-header">
+                <h2 id="study-modal-title">Study</h2>
+                <button id="study-modal-close" class="modal-close" aria-label="Close dialog">&times;</button>
+            </div>
+            <div class="modal-body study-body">
+                <div id="study-card" class="card" tabindex="0" role="button" aria-label="Study card">
+                    <div class="card-front" id="study-front"></div>
+                    <div class="card-back" id="study-back"></div>
+                </div>
+
+                <div class="modal-actions" style="justify-content:center; margin-top:1rem; gap:0.5rem;">
+                    <button id="flip-btn" class="btn-secondary">Flip</button>
+                    <button id="next-btn" class="btn-primary">Next</button>
+                    <button id="end-study-btn" class="btn-secondary">End Study</button>
+                </div>
+            </div>
         </dialog>
     </div>
 
