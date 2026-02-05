@@ -232,6 +232,7 @@ class UIManager {
     selectDeck(deckId) {
         this.deckManager.setCurrentDeck(deckId);
         const deck = this.deckManager.getCurrentDeck();
+        const uiMgr = this;
 
         // Update title
         document.getElementById('current-deck-title').textContent = deck.name;
@@ -244,28 +245,42 @@ class UIManager {
             cardsGrid.innerHTML = deck.cards
                 .map((card, index) => `
                     <div class="card" role="button" tabindex="0" aria-label="Flashcard - click to flip">
+                        <button class="card-edit" data-index="${index}" aria-label="Edit card" title="Edit this card">✎</button>
                         <button class="card-delete" data-index="${index}" aria-label="Delete card" title="Delete this card">×</button>
                         <div class="card-front">${escapeHtml(card.front)}</div>
                         <div class="card-back">${escapeHtml(card.back)}</div>
                     </div>`)
                 .join('');
             
-            // Add click and keyboard handlers for flip animation and delete
+            // Add click and keyboard handlers for flip animation, edit, and delete
             setTimeout(() => {
                 document.querySelectorAll('.card').forEach(cardEl => {
-                    // Flip on card click (but not on delete button)
+                    // Flip on card click (but not on buttons)
                     cardEl.addEventListener('click', function(e) {
-                        if (!e.target.closest('.card-delete')) {
+                        if (!e.target.closest('.card-delete') && !e.target.closest('.card-edit')) {
                             this.classList.toggle('flipped');
                         }
                     });
                     
                     // Flip on keyboard
                     cardEl.addEventListener('keydown', (e) => {
-                        if ((e.key === ' ' || e.key === 'Enter') && !e.target.closest('.card-delete')) {
+                        if ((e.key === ' ' || e.key === 'Enter') && !e.target.closest('.card-delete') && !e.target.closest('.card-edit')) {
                             e.preventDefault();
                             cardEl.classList.toggle('flipped');
                         }
+                    });
+                    
+                    // Edit button click
+                    const editBtn = cardEl.querySelector('.card-edit');
+                    editBtn?.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const index = parseInt(editBtn.dataset.index, 10);
+                        window.cardModalState = { isEditing: true, cardIndex: index, deckId: deckId };
+                        document.getElementById('card-modal-title').textContent = 'Edit Card';
+                        document.getElementById('card-submit-btn').textContent = 'Update Card';
+                        document.getElementById('card-front').value = deck.cards[index].front;
+                        document.getElementById('card-back').value = deck.cards[index].back;
+                            window.cardModal.open(editBtn);
                     });
                     
                     // Delete button click
@@ -274,7 +289,7 @@ class UIManager {
                         e.stopPropagation();
                         const index = parseInt(deleteBtn.dataset.index, 10);
                         deck.cards.splice(index, 1);
-                        this.selectDeck(deckId);
+                        uiMgr.selectDeck(deckId);
                     });
                 });
             }, 0);
@@ -306,6 +321,7 @@ function initApp() {
     const uiManager = new UIManager(deckManager);
     const modal = new AccessibleModal('#modal', '#modal-overlay');
     const cardModal = new AccessibleModal('#card-modal', '#card-modal-overlay');
+    window.cardModal = cardModal;
 
     // Update UI on load
     uiManager.updateDecksList();
@@ -332,11 +348,14 @@ function initApp() {
 
     // Add card button
     document.getElementById('add-card-btn').addEventListener('click', function() {
+        document.getElementById('card-modal-title').textContent = 'Add Card';
+        document.getElementById('card-submit-btn').textContent = 'Add Card';
+        window.cardModalState = { isEditing: false };
         cardModal.open(this);
         cardModal.resetForm();
     });
 
-    // Card form submission
+    // Card form submission (handles both add and edit)
     document.getElementById('card-form').addEventListener('submit', (e) => {
         e.preventDefault();
         const front = document.getElementById('card-front').value.trim();
@@ -345,7 +364,16 @@ function initApp() {
         if (!front || !back) return;
 
         const currentDeck = deckManager.getCurrentDeck();
-        currentDeck.cards.push({ front, back });
+        const state = window.cardModalState || {};
+
+        if (state.isEditing && state.cardIndex !== undefined) {
+            // Update existing card
+            currentDeck.cards[state.cardIndex] = { front, back };
+        } else {
+            // Add new card
+            currentDeck.cards.push({ front, back });
+        }
+        
         uiManager.selectDeck(currentDeck.id);
         cardModal.close();
     });
