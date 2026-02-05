@@ -116,6 +116,7 @@
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
             gap: var(--spacing);
+            perspective: 1000px;
         }
 
         .card {
@@ -129,21 +130,46 @@
             justify-content: center;
             text-align: center;
             cursor: pointer;
-            transition: transform 0.2s;
+            transition: transform 0.3s;
+            transform-style: preserve-3d;
+            position: relative;
         }
 
         .card:hover {
             transform: scale(1.05);
         }
 
+        /* Flip animation */
+        .card.flipped {
+            transform: rotateY(180deg) scale(1.05);
+        }
+
+        .card-front,
+        .card-back {
+            backface-visibility: hidden;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+        }
+
+        .card-back {
+            transform: rotateY(180deg);
+            background: linear-gradient(135deg, #8b5cf6, #6366f1);
+        }
+
         .card-front {
             font-weight: 700;
-            margin-bottom: 0.5rem;
         }
 
         .card-back {
             font-size: 0.9rem;
-            opacity: 0.95;
         }
 
         footer {

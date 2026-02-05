@@ -243,11 +243,26 @@ class UIManager {
         } else {
             cardsGrid.innerHTML = deck.cards
                 .map(card => `
-                    <div class="card">
+                    <div class="card" role="button" tabindex="0" aria-label="Flashcard - click to flip">
                         <div class="card-front">${escapeHtml(card.front)}</div>
                         <div class="card-back">${escapeHtml(card.back)}</div>
                     </div>`)
                 .join('');
+            
+            // Add click and keyboard handlers for flip animation
+            setTimeout(() => {
+                document.querySelectorAll('.card').forEach(cardEl => {
+                    cardEl.addEventListener('click', function() {
+                        this.classList.toggle('flipped');
+                    });
+                    cardEl.addEventListener('keydown', (e) => {
+                        if (e.key === ' ' || e.key === 'Enter') {
+                            e.preventDefault();
+                            cardEl.classList.toggle('flipped');
+                        }
+                    });
+                });
+            }, 0);
         }
 
         // Update button states
