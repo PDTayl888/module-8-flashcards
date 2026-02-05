@@ -136,6 +136,16 @@
             transform: scale(1.05);
         }
 
+        .card-front {
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .card-back {
+            font-size: 0.9rem;
+            opacity: 0.95;
+        }
+
         footer {
             background: var(--bg-dark);
             color: white;

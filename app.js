@@ -242,7 +242,11 @@ class UIManager {
             cardsGrid.innerHTML = '<p style="grid-column: 1/-1; color: #9ca3af;">No cards in this deck yet</p>';
         } else {
             cardsGrid.innerHTML = deck.cards
-                .map(card => `<div class="card">${card.front}</div>`)
+                .map(card => `
+                    <div class="card">
+                        <div class="card-front">${escapeHtml(card.front)}</div>
+                        <div class="card-back">${escapeHtml(card.back)}</div>
+                    </div>`)
                 .join('');
         }
 
@@ -254,6 +258,16 @@ class UIManager {
     }
 }
 
+/* Utility: escape HTML to prevent injection when rendering user content */
+function escapeHtml(str) {
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 /**
  * Initialize app
  */
@@ -261,6 +275,7 @@ function initApp() {
     const deckManager = new DeckManager();
     const uiManager = new UIManager(deckManager);
     const modal = new AccessibleModal('#modal', '#modal-overlay');
+    const cardModal = new AccessibleModal('#card-modal', '#card-modal-overlay');
 
     // Update UI on load
     uiManager.updateDecksList();
@@ -283,6 +298,26 @@ function initApp() {
             uiManager.selectDeck(newDeck.id);
             modal.close();
         }
+    });
+
+    // Add card button
+    document.getElementById('add-card-btn').addEventListener('click', function() {
+        cardModal.open(this);
+        cardModal.resetForm();
+    });
+
+    // Card form submission
+    document.getElementById('card-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const front = document.getElementById('card-front').value.trim();
+        const back = document.getElementById('card-back').value.trim();
+
+        if (!front || !back) return;
+
+        const currentDeck = deckManager.getCurrentDeck();
+        currentDeck.cards.push({ front, back });
+        uiManager.selectDeck(currentDeck.id);
+        cardModal.close();
     });
 }
 
