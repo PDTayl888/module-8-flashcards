@@ -242,24 +242,39 @@ class UIManager {
             cardsGrid.innerHTML = '<p style="grid-column: 1/-1; color: #9ca3af;">No cards in this deck yet</p>';
         } else {
             cardsGrid.innerHTML = deck.cards
-                .map(card => `
+                .map((card, index) => `
                     <div class="card" role="button" tabindex="0" aria-label="Flashcard - click to flip">
+                        <button class="card-delete" data-index="${index}" aria-label="Delete card" title="Delete this card">×</button>
                         <div class="card-front">${escapeHtml(card.front)}</div>
                         <div class="card-back">${escapeHtml(card.back)}</div>
                     </div>`)
                 .join('');
             
-            // Add click and keyboard handlers for flip animation
+            // Add click and keyboard handlers for flip animation and delete
             setTimeout(() => {
                 document.querySelectorAll('.card').forEach(cardEl => {
-                    cardEl.addEventListener('click', function() {
-                        this.classList.toggle('flipped');
+                    // Flip on card click (but not on delete button)
+                    cardEl.addEventListener('click', function(e) {
+                        if (!e.target.closest('.card-delete')) {
+                            this.classList.toggle('flipped');
+                        }
                     });
+                    
+                    // Flip on keyboard
                     cardEl.addEventListener('keydown', (e) => {
-                        if (e.key === ' ' || e.key === 'Enter') {
+                        if ((e.key === ' ' || e.key === 'Enter') && !e.target.closest('.card-delete')) {
                             e.preventDefault();
                             cardEl.classList.toggle('flipped');
                         }
+                    });
+                    
+                    // Delete button click
+                    const deleteBtn = cardEl.querySelector('.card-delete');
+                    deleteBtn?.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const index = parseInt(deleteBtn.dataset.index, 10);
+                        deck.cards.splice(index, 1);
+                        this.selectDeck(deckId);
                     });
                 });
             }, 0);
